@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=45", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bookworm-agents"
+version = "0.1.0"
+description = "Multi-agent book writing system using AutoGen and Google Gemini"
+readme = "README.md"
+requires-python = ">=3.8"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+]
+dependencies = [
+    "autogen-agentchat>=0.2.0",
+    "google-generativeai>=0.3.0",
+    "python-dotenv>=1.0.0",
+    "pydantic>=2.0.0",
+]
+
+[project.urls]
+"Homepage" = "https://github.com/yourusername/bookworm"
+"Bug Reports" = "https://github.com/yourusername/bookworm/issues"
+"Source" = "https://github.com/yourusername/bookworm"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["bookworm_agents*"]
+
+[tool.setuptools.package-data]
+bookworm_agents = ["*.py"]
