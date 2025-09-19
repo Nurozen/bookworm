@@ -115,6 +115,12 @@ GOOGLE_API_KEY=your_api_key_here
 - Make sure your API key is valid and has sufficient quota
 - Check the API key has access to the specified model
 
+**"Book job not found" (when trying to download)**
+- The API server may have restarted, losing in-memory job data
+- The system now automatically searches for generated files on disk
+- If you generated a book recently, try the download again
+- Check that files exist in `pdf_output/`, `optimized_output/`, or `test_output/` directories
+
 ### 🐳 Docker Deployment
 
 For production deployment:
@@ -238,8 +244,7 @@ Output files are saved to the `book_output/` directory by default.
 
 ## License
 
-[Add your license here]
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## Disclaimer
+**Important Note**: This software generates creative content using AI. While designed to produce high-quality writing, the output should be reviewed and edited by human authors before publication. AI-generated content may contain biases, inaccuracies, or stylistic inconsistencies.
 
-This system generates creative content using AI. While designed to produce high-quality writing, the output should be reviewed and edited by human authors before publication. AI-generated content may contain biases, inaccuracies, or stylistic inconsistencies.

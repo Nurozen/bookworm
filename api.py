@@ -108,39 +108,94 @@ async def generate_book(request: BookRequest, background_tasks: BackgroundTasks)
 @app.get("/api/books/{book_id}/status", response_model=BookStatus)
 async def get_book_status(book_id: str):
     """Get status of book generation job"""
-    if book_id not in book_jobs:
-        raise HTTPException(status_code=404, detail="Book job not found")
+    # First check in-memory jobs
+    if book_id in book_jobs:
+        job = book_jobs[book_id]
+        return BookStatus(
+            status=job["status"],
+            progress=job["progress"],
+            current_chapter=job["current_chapter"],
+            total_chapters=job["total_chapters"],
+            message=job["message"],
+            book_id=book_id
+        )
 
-    job = book_jobs[book_id]
-    return BookStatus(
-        status=job["status"],
-        progress=job["progress"],
-        current_chapter=job["current_chapter"],
-        total_chapters=job["total_chapters"],
-        message=job["message"],
-        book_id=book_id
-    )
+    # If not in memory, check if book files exist (meaning it was completed)
+    import glob
+    book_found = False
+
+    # Check for any generated files with this book_id
+    for output_dir in ["pdf_output", "optimized_output", "test_output", "book_output", "temp_books"]:
+        if Path(output_dir).exists():
+            # Look for any files with this book_id
+            pattern = f"{output_dir}/*{book_id[:8]}*"
+            matching_files = glob.glob(pattern)
+            if matching_files:
+                book_found = True
+                break
+
+    if book_found:
+        # Book was completed but job is no longer in memory
+        return BookStatus(
+            status="completed",
+            progress=100.0,
+            current_chapter=0,  # Don't know exact numbers
+            total_chapters=0,
+            message="Book generation completed (job details no longer in memory)",
+            book_id=book_id
+        )
+
+    raise HTTPException(status_code=404, detail="Book job not found")
 
 
 @app.get("/api/books/{book_id}/download")
 async def download_book(book_id: str):
     """Download completed book as PDF"""
-    if book_id not in book_jobs:
-        raise HTTPException(status_code=404, detail="Book job not found")
+    # First try to get from in-memory jobs
+    if book_id in book_jobs:
+        job = book_jobs[book_id]
+        if job["status"] != "completed":
+            raise HTTPException(status_code=400, detail="Book is not ready for download")
 
-    job = book_jobs[book_id]
-    if job["status"] != "completed":
-        raise HTTPException(status_code=400, detail="Book is not ready for download")
+        pdf_path = job.get("pdf_path")
+        if pdf_path and Path(pdf_path).exists():
+            return FileResponse(
+                pdf_path,
+                media_type='application/pdf',
+                filename=f"generated_book_{book_id[:8]}.pdf"
+            )
 
-    pdf_path = job.get("pdf_path")
-    if not pdf_path or not Path(pdf_path).exists():
-        raise HTTPException(status_code=404, detail="PDF file not found")
+    # If not in memory or PDF path not found, search filesystem
+    import glob
 
-    return FileResponse(
-        pdf_path,
-        media_type='application/pdf',
-        filename=f"generated_book_{book_id[:8]}.pdf"
-    )
+    # Search in pdf_output directory for any PDF with this book_id
+    pdf_pattern = f"pdf_output/book_{book_id[:8]}*.pdf"
+    matching_files = glob.glob(pdf_pattern)
+
+    if matching_files:
+        pdf_path = matching_files[0]  # Take the first match
+        if Path(pdf_path).exists():
+            return FileResponse(
+                pdf_path,
+                media_type='application/pdf',
+                filename=f"generated_book_{book_id[:8]}.pdf"
+            )
+
+    # If still not found, search in all output directories
+    for output_dir in ["pdf_output", "optimized_output", "test_output", "book_output"]:
+        if Path(output_dir).exists():
+            pdf_pattern = f"{output_dir}/book_{book_id[:8]}*.pdf"
+            matching_files = glob.glob(pdf_pattern)
+            if matching_files:
+                pdf_path = matching_files[0]
+                if Path(pdf_path).exists():
+                    return FileResponse(
+                        pdf_path,
+                        media_type='application/pdf',
+                        filename=f"generated_book_{book_id[:8]}.pdf"
+                    )
+
+    raise HTTPException(status_code=404, detail="Book PDF not found. The book may not have been generated yet or the file was deleted.")
 
 
 async def process_book_generation(book_id: str):

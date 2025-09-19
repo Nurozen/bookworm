@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "Multi-agent book writing system using AutoGen and Google Gemini"
 readme = "README.md"
 requires-python = ">=3.8"
+license = "MIT"
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
